@@ -52,6 +52,19 @@ Being straight about what exists and what is proven:
 So: **Instagram and X are the two working publishers.** Everything else ranges
 from "generates a draft you must post yourself" to "not implemented."
 
+### Help wanted — the gaps above are open work
+
+Those missing publishers are not dead ends, they are unclaimed tasks. If you want
+to contribute, the most valuable thing you can do is write one:
+
+- `scripts/cdp_threads.py` — publisher for Threads (composer is Lexical)
+- `scripts/cdp_linkedin.py` — publisher for LinkedIn (handle its rate-limit banner)
+- `scripts/cdp_facebook.py` — publisher for Facebook (drafts already exist)
+
+`ig_post.py` and `cdp_x.py` are the two working examples to copy. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for setup, the non-negotiable rules, and the
+full help-wanted list.
+
 ## Requirements
 
 - Python 3.10+
@@ -239,3 +252,8 @@ software freely, **but if you run it as a network service for others, you must
 release your source under AGPL-3.0 as well.** You cannot take this code, improve
 it, host it, and keep your changes closed. See the LICENSE file for the binding
 terms — the text here is a summary, not the agreement.
+
+## Contributing
+
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). The most
+useful contribution right now is a publisher for Threads, LinkedIn, or Facebook.
