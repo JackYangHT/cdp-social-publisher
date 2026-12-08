@@ -28,6 +28,10 @@ website may violate that platform's terms of service. Some platforms actively
 rate-limit or suspend accounts they believe are bots. This is a real tool with
 real consequences on a real account — test on a throwaway account first.
 
+**Licensed AGPL-3.0.** Free to use, modify, and run — but if you host it as a
+service for others, you must publish your source under the same licence. See
+[License](#license).
+
 ## What is present (honest status)
 
 Being straight about what exists and what is proven:
@@ -228,4 +232,10 @@ Every optional integration degrades gracefully when unset. With no
 
 ## License
 
-MIT — see [LICENSE](LICENSE). No warranty. Use at your own risk.
+**AGPL-3.0** — see [LICENSE](LICENSE). No warranty. Use at your own risk.
+
+This is a strong copyleft licence. In short: you may use, modify, and run this
+software freely, **but if you run it as a network service for others, you must
+release your source under AGPL-3.0 as well.** You cannot take this code, improve
+it, host it, and keep your changes closed. See the LICENSE file for the binding
+terms — the text here is a summary, not the agreement.
