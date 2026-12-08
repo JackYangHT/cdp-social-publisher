@@ -111,12 +111,17 @@ These are the real gaps. Pick one and open an issue:
 
 | Task | Difficulty | Notes |
 |---|---|---|
-| `scripts/cdp_threads.py` | Medium | Composer is Lexical; use `Input.insertText`. See the Threads flow described in the README limitations. |
-| `scripts/cdp_linkedin.py` | Medium | LinkedIn rate-limits aggressively; handle the "daily posting limit" banner gracefully instead of reporting failure. |
+| Make LinkedIn's share modal open from a CDP click | Medium | `scripts/cdp_linkedin.py` finds `div[role=button][aria-label="Start a post"]` and clicks it, but the modal never opens — synthetic clicks appear to be ignored. Getting this to land would make the whole LinkedIn flow work. |
+| Make Threads' composer open from a CDP click | Medium | `scripts/cdp_threads.py` finds the composer trigger (aria-label *"Empty text field. Type to compose a new post."*) and clicks it, but the composer never opens. Same likely cause. |
 | `scripts/cdp_facebook.py` | Medium | Draft generation already exists; only publishing is missing. |
 | A test suite | Any | There is none. Even a small one that exercises the dispatcher would help. |
 | Better Instagram success detection | Medium | Currently infers success from a redirect and post count. |
 | A `--dry-run` mode | Easy | Generate and print what would be posted, touch nothing. |
+
+The `--prefill-only` pattern used by `cdp_x.py`, `cdp_linkedin.py`, and
+`cdp_threads.py` is the current answer to ignored clicks: fill the editor, then
+let the user make one real click. Improving on that is the highest-value work in
+this repo.
 
 ## Licence
 

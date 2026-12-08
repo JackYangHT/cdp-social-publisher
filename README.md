@@ -43,25 +43,44 @@ Being straight about what exists and what is proven:
 | X/Twitter publisher | `scripts/cdp_x.py` | ✅ Works. Verified posting to a real account. Has a `--prefill-only` mode that types the post and leaves the final click to you, which is the most reliable path. |
 | Content dispatcher | `scripts/dispatch_content.py` | ✅ Works. Verified: turns one input document into per-platform drafts, with a hard guard refusing an Instagram draft that has no image. |
 | Connectivity probe | `scripts/cdp_probe.py` | ✅ Works. Reports whether Chrome is reachable and which platforms have an open tab. |
-| Threads / LinkedIn / Facebook | dispatcher emits drafts | ⚠️ **Draft generation works; publishing is NOT implemented as a standalone script in this repo.** The dispatcher writes Threads/LinkedIn/Facebook drafts, but there is no `cdp_threads.py` or `cdp_linkedin.py` here yet. You would need to write those, or post them yourself. Do not assume they publish. |
+| LinkedIn publisher | `scripts/cdp_linkedin.py` | ⚠️ **Trigger verified; publishing UNVERIFIED.** The "Start a post" trigger was confirmed present on a live feed. But the share modal does **not** open from a CDP-synthesised click, so the editor could not be exercised. Use `--prefill-only` after opening the modal by hand. Treat a failure as "not posted". |
+| Threads publisher | `scripts/cdp_threads.py` | ⚠️ **Trigger verified; publishing UNVERIFIED.** The composer trigger (aria-label *"Empty text field. Type to compose a new post."*) was confirmed present on a live feed. But the composer does **not** open from a CDP-synthesised click, so the Lexical editor could not be exercised. Use `--prefill-only`. Treat a failure as "not posted". |
+| Facebook | dispatcher emits a draft | ⚠️ **Draft generation works; no publisher.** There is no `cdp_facebook.py`. Post it yourself. |
 | TikTok | dispatcher emits a draft | ⚠️ **Archive only.** No publishing path at all. |
 | FLUX image generation | `dispatch_content.py` | ⚠️ Requires your own `DEEPINFRA_API_KEY`. Without it, it falls back to a flat 1080×1080 generated placeholder image (still a valid image, just not AI art). |
 | ElevenLabs voiceover | `dispatch_content.py` | ⚠️ Requires your own `ELEVENLABS_API_KEY`. Optional; skipped if unset. |
 | Telegram approval notifications | not included | ❌ **Not in this repo.** The private deployment this came from had an approval-button flow; it is not published here. |
 
-So: **Instagram and X are the two working publishers.** Everything else ranges
-from "generates a draft you must post yourself" to "not implemented."
+So: **Instagram and X are the only two publishers verified end to end.**
+LinkedIn and Threads have their triggers verified but their editors unverified —
+see the note below, and each file's own docstring.
+
+### Why LinkedIn and Threads do not fully work
+
+Both platforms **ignore clicks synthesised through CDP.** The trigger element is
+found, a trusted `Input.dispatchMouseEvent` is dispatched, and nothing happens —
+the modal or composer simply does not open.
+
+This is the same anti-automation behaviour that X exhibits, and it is the reason
+the `--prefill-only` pattern exists: fill the editor for the user, then let them
+make one real click. It is not a bug in this code; it is the platforms defending
+themselves, and working around it reliably was not achieved here.
+
+If you can make the click land, that is a genuinely valuable contribution.
 
 ### Help wanted — the gaps above are open work
 
-Those missing publishers are not dead ends, they are unclaimed tasks. If you want
-to contribute, the most valuable thing you can do is write one:
+Those gaps are not dead ends, they are unclaimed tasks:
 
-- `scripts/cdp_threads.py` — publisher for Threads (composer is Lexical)
-- `scripts/cdp_linkedin.py` — publisher for LinkedIn (handle its rate-limit banner)
+- **Make LinkedIn's share modal open from a CDP click** — the trigger is
+  `div[role=button][aria-label="Start a post"]`; the click is being ignored.
+- **Make Threads' composer open from a CDP click** — the trigger is the
+  `div[role=button]` with aria-label *"Empty text field. Type to compose a new
+  post."*
 - `scripts/cdp_facebook.py` — publisher for Facebook (drafts already exist)
+- **A test suite** — there is none
 
-`ig_post.py` and `cdp_x.py` are the two working examples to copy. See
+`ig_post.py` and `cdp_x.py` are the two fully working examples to copy. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the non-negotiable rules, and the
 full help-wanted list.
 
