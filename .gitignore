@@ -1,0 +1,45 @@
+# --- Secrets: NEVER commit these ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Chrome profile (contains live logged-in sessions) ---
+chrome_social_profile/
+chrome-cdp-profile/
+**/chrome_*profile*/
+
+# --- Project data: your content, not the code ---
+json_db/
+media_output/
+logs/
+twin_memory/
+raw_docs/
+04_System_Logs/
+n8n_workflows/
+tmp/
+debug_*.png
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+venv/
+.venv/
+env/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
