@@ -129,3 +129,8 @@ By contributing, you agree your contribution is licensed under
 **AGPL-3.0** — the same licence as this project. Note that this is a strong
 copyleft licence: anyone who runs this code as a network service must release
 their source under the same terms.
+
+**If AGPL-3.0 blocks you** — many companies ban it outright — open an issue and
+say so. A permissive licence such as MIT or Apache-2.0 can be granted to you
+specifically, at the maintainer's discretion. Don't let the licence stop you
+fixing the ignored-click problem; that is the most valuable contribution here.

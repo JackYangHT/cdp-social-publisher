@@ -272,6 +272,26 @@ release your source under AGPL-3.0 as well.** You cannot take this code, improve
 it, host it, and keep your changes closed. See the LICENSE file for the binding
 terms — the text here is a summary, not the agreement.
 
+### If AGPL-3.0 blocks you
+
+Many organisations ban AGPL-3.0 outright — Google, Meta, and most large
+companies have blanket policies against it. If that is the only thing stopping
+you from using this, **you are not stuck**, and you are exactly the kind of user
+this project wants.
+
+**Open a [GitHub Issue](../../issues) and say so.** A permissive licence
+(MIT, or Apache-2.0) can be granted to you specifically. This is dual
+licensing: the project stays AGPL-3.0 by default, and a different licence is
+available on request where AGPL is a genuine blocker.
+
+The same applies if you want to contribute a fix — in particular, the ignored-
+click problem that stops LinkedIn and Threads from publishing (see *Why LinkedIn
+and Threads do not fully work* above). If you can solve that, AGPL should not be
+the reason it doesn't happen.
+
+Be aware this is granted at the maintainer's discretion, not automatically, and
+I may say no. Ask before you build on it.
+
 ## Contributing
 
 Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). The most
