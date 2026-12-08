@@ -1,42 +1,74 @@
 # cdp-social-publisher
 
-Publish to Instagram, X/Twitter, Threads, LinkedIn, and Facebook using the
-**Chrome DevTools Protocol (CDP)** — no Selenium, no WebDriver, no Playwright
-browser downloads. You connect to a Chrome you already run and already logged into.
+**A robot that posts to your social media accounts.**
 
-Built to solve a specific set of problems that drove me up the wall:
+This is a bot. It drives a Chrome browser you are already logged into, and it
+posts to Instagram, X/Twitter, Threads, LinkedIn, and Facebook on your behalf —
+no human clicking required. It is automation, not a scheduler dashboard, not an
+official API client.
 
-- **Some sites ignore programmatic clicks.** Instagram's post wizard and X's Post
-  button both silently swallow synthetic JS clicks. This library uses *trusted*
-  CDP input events instead, and falls back to keyboard navigation — which
-  frequently gets through where clicks do not.
-- **You should not have to hand over your session.** No credentials, no tokens,
-  no stored passwords. You log in manually once; the browser keeps the session.
-- **Nothing should claim success it did not verify.** Every publisher here
-  reports success only after checking a real success signature (composer
-  cleared, URL returned to root, post count incremented).
+It works by connecting to Chrome's **DevTools Protocol (CDP)** over a WebSocket:
+no Selenium, no WebDriver, no Playwright browser downloads, no stored passwords.
+You log in manually once in a normal Chrome window; the bot reuses that session
+and operates the real web UI the way a person would — typing in the composer,
+clicking Post, uploading a file.
 
-## Why CDP instead of Selenium/Playwright
+## Be clear about what this is
 
-| | Selenium / Playwright | CDP (this project) |
+| | |
+|---|---|
+| **What it is** | Robotic posting. A script that operates a browser to publish content. |
+| **What it is not** | An official API client. It does not use Meta's or X's APIs. |
+| **How it authenticates** | It reuses your existing Chrome login session. No passwords, tokens, or API keys are stored by this project. |
+| **How it posts** | It drives the real website: fills the composer, clicks the button, verifies the result. |
+| **Risk** | Any site can change its UI or detect automation and break this. See *Limitations*. |
+
+**Read this before you use it on an account you care about.** Automating a
+website may violate that platform's terms of service. Some platforms actively
+rate-limit or suspend accounts they believe are bots. This is a real tool with
+real consequences on a real account — test on a throwaway account first.
+
+## What is present (honest status)
+
+Being straight about what exists and what is proven:
+
+| Component | File | Status |
 |---|---|---|
-| Driver/browser download | Yes | No |
-| Detected as automation | Often | Rarely |
-| Uses your existing login | Awkward | Native |
-| Trusted input events | Workaround needed | First-class |
+| CDP client (trusted clicks, keys, file upload) | `scripts/cdp.py` | ✅ Works. This is the foundation everything else uses. |
+| Instagram publisher | `scripts/ig_post.py` | ✅ Works. Verified against a real account: image upload, caption, publish, post count incremented. |
+| X/Twitter publisher | `scripts/cdp_x.py` | ✅ Works. Verified posting to a real account. Has a `--prefill-only` mode that types the post and leaves the final click to you, which is the most reliable path. |
+| Content dispatcher | `scripts/dispatch_content.py` | ✅ Works. Verified: turns one input document into per-platform drafts, with a hard guard refusing an Instagram draft that has no image. |
+| Connectivity probe | `scripts/cdp_probe.py` | ✅ Works. Reports whether Chrome is reachable and which platforms have an open tab. |
+| Threads / LinkedIn / Facebook | dispatcher emits drafts | ⚠️ **Draft generation works; publishing is NOT implemented as a standalone script in this repo.** The dispatcher writes Threads/LinkedIn/Facebook drafts, but there is no `cdp_threads.py` or `cdp_linkedin.py` here yet. You would need to write those, or post them yourself. Do not assume they publish. |
+| TikTok | dispatcher emits a draft | ⚠️ **Archive only.** No publishing path at all. |
+| FLUX image generation | `dispatch_content.py` | ⚠️ Requires your own `DEEPINFRA_API_KEY`. Without it, it falls back to a flat 1080×1080 generated placeholder image (still a valid image, just not AI art). |
+| ElevenLabs voiceover | `dispatch_content.py` | ⚠️ Requires your own `ELEVENLABS_API_KEY`. Optional; skipped if unset. |
+| Telegram approval notifications | not included | ❌ **Not in this repo.** The private deployment this came from had an approval-button flow; it is not published here. |
 
-The trade-off: you must launch Chrome yourself with a debugging port. That is one
-line, and it means you keep your own profile, extensions, and logins.
+So: **Instagram and X are the two working publishers.** Everything else ranges
+from "generates a draft you must post yourself" to "not implemented."
 
 ## Requirements
 
 - Python 3.10+
 - Google Chrome (or Chromium)
+- Your own accounts on the platforms you want to use
 - `pip install -r requirements.txt`
 
-## Quick start
+## Setup — step by step
 
-**1. Launch Chrome with remote debugging** (keep this running):
+### 1. Install dependencies
+
+```bash
+git clone https://github.com/JackYangHT/cdp-social-publisher.git
+cd cdp-social-publisher
+pip install -r requirements.txt
+```
+
+### 2. Launch Chrome with remote debugging
+
+The bot attaches to a Chrome you started with a debugging port. Use a **separate
+profile directory** so you do not disturb your everyday browser:
 
 ```bash
 # Windows
@@ -50,51 +82,80 @@ chrome.exe --remote-debugging-port=9222 --user-data-dir="C:\chrome-cdp-profile"
 google-chrome --remote-debugging-port=9222 --user-data-dir="$HOME/chrome-cdp-profile"
 ```
 
-In that window, log into the platforms you want to use, **once**. The session
-persists in the profile directory.
+Leave this Chrome window open. It is your bot's browser.
 
-**2. Configure**:
+### 3. Log in — once, by hand
+
+In that Chrome window, go to each platform and log in normally. Then open a tab
+and leave it on the site (e.g. `instagram.com`, `x.com`). The bot finds and uses
+that tab.
+
+You only do this once. The session persists in the profile directory, so restart
+the browser later and you stay logged in. **Do not log out** — the session *is*
+the credential.
+
+### 4. Configure
 
 ```bash
 cp .env.example .env
-# edit .env — set SOCIAL_WORK_DIR and (optionally) your API keys
 ```
 
-**3. Check connectivity**:
+Open `.env` and set at minimum:
+
+```
+SOCIAL_WORK_DIR=D:/cdp-social-publisher/work
+```
+
+Everything is optional except the working directory. See the configuration table
+below for the rest.
+
+### 5. Verify the connection
 
 ```bash
 python scripts/cdp_probe.py
 ```
 
-**4. Publish**:
+You should see Chrome reachable on port 9222 and a list of open tabs. If this
+fails, the bot will not work — fix this first.
+
+### 6. Post something
 
 ```bash
-# Instagram (image is required — no text-only path exists)
+# Instagram — an image is REQUIRED. There is no text-only post.
 python scripts/ig_post.py ./photo.jpg "Your caption here"
 
-# X — prefill and leave the final click to you (most reliable)
+# X — type the post, then click Post yourself (most reliable)
 python scripts/cdp_x.py "Your post text" --prefill-only
 
-# Full pipeline: verified JSON -> per-platform drafts for approval
+# X — attempt the full post, including the final click
+python scripts/cdp_x.py "Your post text"
+
+# Full pipeline: one input document -> per-platform drafts
+mkdir -p work/json_db/verified
+cp examples/verified_doc.example.json work/json_db/verified/
 python scripts/dispatch_content.py
 ```
 
-## Architecture
+The dispatcher writes drafts to `work/json_db/pending/`. It generates drafts; it
+does not publish Threads/LinkedIn/Facebook (see the status table).
+
+## How it works
 
 ```
 scripts/
-  config.py            All env-driven config. No hard-coded paths or secrets.
-  cdp.py               CDP WebSocket client: trusted clicks, keys, file inputs.
-  cdp_x.py             X/Twitter publisher (textarea composer + URL weighting).
+  config.py            All config, env-driven. No hard-coded paths or secrets.
+  cdp.py               CDP WebSocket client: trusted clicks, key events, file inputs.
+  cdp_probe.py         Is Chrome up? Which platforms have a tab open?
   ig_post.py           Instagram publisher (file input + keyboard wizard).
-  dispatch_content.py  Verified JSON -> per-platform drafts (+ optional image/audio).
+  cdp_x.py             X/Twitter publisher (textarea composer + URL weighting).
+  dispatch_content.py  One document -> per-platform drafts, with a media guard.
 examples/
   verified_doc.example.json   Input schema for the dispatcher.
 ```
 
-The dispatcher reads documents from `json_db/verified/` and writes one draft per
-platform to `json_db/pending/`. Each draft carries its own text, optional media
-path, and a `requires_media` flag.
+The dispatcher reads every JSON in `<SOCIAL_WORK_DIR>/json_db/verified/` and
+writes one draft per platform into `json_db/pending/`. Each draft carries its
+own text, an optional media path, and a `requires_media` flag.
 
 ## Input schema
 
@@ -125,39 +186,46 @@ you can run this under any brand, path, or account.
 
 | Variable | Purpose |
 |---|---|
-| `CDP_PORT` | Chrome debugging port (default `9222`) |
+| `CDP_HOST` / `CDP_PORT` | Chrome debugging endpoint (default `127.0.0.1:9222`) |
 | `SOCIAL_WORK_DIR` | Where JSON payloads and media live |
 | `BRAND_NAME` / `BRAND_URL` | Used in generated images and captions |
 | `DEEPINFRA_API_KEY` | Optional — enables FLUX image generation |
 | `ELEVENLABS_API_KEY` | Optional — enables MP3 voiceovers |
-| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | Optional — approval notifications |
+| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | Optional — approval notifications (feature not included in this repo) |
 
-Every optional integration degrades gracefully when unset.
+Every optional integration degrades gracefully when unset. With no
+`DEEPINFRA_API_KEY`, images fall back to a generated placeholder.
 
-## Hard-won lessons (please read before filing a bug)
+## Limitations — read before filing a bug
 
-1. **Instagram requires media.** There is no text-only post. The dispatcher
-   refuses to write an IG draft without an image rather than producing something
-   that can never publish.
-2. **Keyboard beats clicks on Instagram.** Its wizard's Next/Share buttons ignore
-   synthetic clicks but accept trusted `Input.dispatchKeyEvent`. If a click does
-   nothing, try `press_enter()`.
-3. **X counts every URL as 23 characters** regardless of actual length.
-4. **Never re-click Post blindly.** A duplicate click can double-post or trip rate
-   limits. Verify the composer emptied before retrying.
-5. **Notification failures must never abort publishing.** Notify last, wrapped.
-6. **Never call `logOut`** on a bot token to "fix" authentication — it revokes the
-   token permanently. Use `deleteWebhook` instead.
-7. **Do not log out of the browser profile.** That is the whole point — the
-   session is the credential.
+1. **This breaks when websites change.** It drives real UI, so any redesign,
+   new modal, or A/B test can break a publisher. Expect maintenance.
+2. **Platforms can detect and block automation.** Instagram and X both have
+   anti-bot behaviour. X in particular sometimes swallows the final Post click;
+   that is why `--prefill-only` exists.
+3. **Only Instagram and X publish.** Threads/LinkedIn/Facebook produce drafts
+   only. TikTok is archive-only.
+4. **Instagram requires media.** No text-only post exists. The dispatcher refuses
+   to write an IG draft without an image rather than produce something that can
+   never publish.
+5. **Keyboard beats clicks on Instagram.** Its Next/Share buttons ignore
+   synthetic JS clicks but accept trusted `Input.dispatchKeyEvent`.
+6. **X counts every URL as 23 characters** regardless of real length.
+7. **Never re-click Post blindly.** A duplicate click can double-post or trip
+   rate limits. Verify the composer emptied before retrying.
+8. **Do not automate an account you cannot afford to lose.** Use a test account
+   first. You accept the risk.
 
 ## Security
 
-- No credentials are stored by this project. Authentication lives in your Chrome
-  profile, which should never be committed or shared.
+- This project stores **no credentials**. Authentication lives entirely in your
+  Chrome profile.
+- Your Chrome profile directory contains live session cookies. **Never commit or
+  share it.** It is the keys to your accounts.
 - `.env` is gitignored. Do not commit it.
+- The bot listens on your local CDP port. Do not expose port 9222 to a network.
 - If you fork this, audit your own `.env` and profile directory before pushing.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). No warranty. Use at your own risk.
